@@ -1,0 +1,95 @@
+﻿<UserControl x:Class="StudyLock.App.Views.LockView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="#0B0B0B">
+    <Grid Margin="60">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="720">
+            <TextBlock Text="{Binding LockedTag}"
+                       FontSize="14" FontWeight="Bold"
+                       Foreground="#E05A50"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding Headline}"
+                       FontSize="40" FontWeight="Bold"
+                       Foreground="#F7F5EF"
+                       HorizontalAlignment="Center"
+                       Margin="0,18,0,0" />
+            <Border Height="1" Background="#2A2A28" Margin="80,26" />
+
+            <TextBlock Text="{Binding MemorizeLine}" FontSize="17" Foreground="#C9C5BC" HorizontalAlignment="Center" />
+            <TextBlock Text="{Binding TestLine}" FontSize="17" Foreground="#C9C5BC" HorizontalAlignment="Center" Margin="0,10,0,0" />
+            <TextBlock Text="{Binding TestHint}" FontSize="13" Foreground="#A9A49A"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       MaxWidth="620" Margin="0,12,0,0" />
+
+            <TextBlock Text="{Binding NoticeText}" FontSize="14" Foreground="#E05A50"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       MaxWidth="620" Margin="0,12,0,0"
+                       Visibility="{Binding HasNotice, Converter={StaticResource BoolToVis}}" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,34,0,0">
+                <Button Content="{Binding MemorizeButtonText}"
+                        Style="{StaticResource PrimaryButton}"
+                        Command="{Binding MemorizeCommand}"
+                        MinWidth="150" Margin="0,0,12,0" />
+                <Button Content="{Binding TestButtonText}"
+                        Command="{Binding TestCommand}"
+                        IsEnabled="{Binding CanTest}"
+                        MinWidth="190">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                            <Setter Property="Foreground" Value="#F7F5EF" />
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Bd" Background="#141414" BorderBrush="#3A3A38"
+                                                BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="Background" Value="#1E1E1C" />
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+            <TextBlock Text="测试通过后自动解锁。要提前关闭，需要监督人的应答码或一次性解锁码。"
+                       FontSize="13" Foreground="#8E8A82" HorizontalAlignment="Center" Margin="0,26,0,0" />
+            <TextBlock Text="主动放弃：冷静期 5 分钟，写下理由，计 1 次违约。"
+                       FontSize="13" Foreground="#8E8A82" HorizontalAlignment="Center" Margin="0,6,0,0" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,30,0,0">
+                <Button Content="输入一次性解锁码" Command="{Binding UnlockCodeCommand}" Margin="0,0,10,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                            <Setter Property="Foreground" Value="#B9B5AC" />
+                        </Style>
+                    </Button.Style>
+                </Button>
+                <Button Content="申请放弃" Command="{Binding AbandonCommand}" Margin="0,0,10,0">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                            <Setter Property="Foreground" Value="#B9B5AC" />
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+            </StackPanel>
+
+            <TextBlock Text="解锁只有一条路：监督人提前签好的一次性解锁码（SLK1 开头）。点「输入一次性解锁码」输进去即可，不需要联网。"
+                       FontSize="13" Foreground="#8E8A82" HorizontalAlignment="Center" Margin="0,14,0,0"
+                       MaxWidth="620" TextWrapping="Wrap" TextAlignment="Center" />
+
+            <TextBlock Text="{Binding RemainingText}" FontSize="13" Foreground="#8E8A82" HorizontalAlignment="Center" Margin="0,24,0,0" />
+            <TextBlock Text="{Binding FooterText}" FontSize="13" Foreground="#6F6B64" HorizontalAlignment="Center" Margin="0,6,0,0" />
+        </StackPanel>
+    </Grid>
+</UserControl>

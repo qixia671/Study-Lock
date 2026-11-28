@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>StudyLock.Signer</RootNamespace>
+    <AssemblyName>StudyLock.Signer</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StudyLock.Core\StudyLock.Core.csproj" />
+  </ItemGroup>
+</Project>

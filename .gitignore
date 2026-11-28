@@ -1,0 +1,33 @@
+# 构建产物
+bin/
+obj/
+dist/
+*.user
+*.suo
+
+# 运行时数据（含状态库、密钥、日志）
+.dev-data/
+.dev-lock-data/
+.smoke-data/
+.app-smoke-data/
+.signer-test/
+.tmp-dist/
+*.db
+*.db-wal
+*.db-shm
+*.key
+
+# 密钥与配置（可能含搭子私钥、SMTP 密码）
+buddy-private.pem
+buddy-public.pem
+guardsettings.json
+notifications.jsonl
+
+# 测试与临时
+TestResults/
+*.trx
+*.log
+.vm-check/
+.ui-ref/
+.publish/
+.shots/

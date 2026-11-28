@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyLock · 监督人与发布者</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>StudyLock 监督人 / 发布者</h1>
+  <p class="lead">
+    这个页面只做三件事：把自己的公钥登记给对方、在对方想提前结束时签一个应答码、给他发布一份任务包。
+    所有密钥都在你的浏览器里生成和保存，<strong>不会上传到任何服务器</strong>。
+  </p>
+</header>
+
+<main>
+  <div class="grid">
+    <section class="card">
+      <h2>1. 接受邀请</h2>
+      <p>对方把「邀请链接」发给你。点开链接、粘贴邀请码，页面会为你生成一对密钥，并给出一段确认码。</p>
+      <p class="hint">把确认码发回给对方，他粘贴进软件，你的公钥就登记好了。</p>
+      <p><a href="invite.html">打开邀请页 →</a></p>
+    </section>
+
+    <section class="card">
+      <h2>2. 签名解锁</h2>
+      <p>对方想提前结束（或主动放弃）时，会给你一段<strong>挑战码</strong>。在这里粘贴挑战码、用你的私钥签名，生成应答码。</p>
+      <p class="hint">每段挑战码只能用一次；解锁会在他那边记一次违约记录。</p>
+      <p><a href="unlock.html">打开解锁页 →</a></p>
+    </section>
+
+    <section class="card">
+      <h2>3. 发布任务</h2>
+      <p>给他定一个每日目标（词数、正确率、有效分钟数、有效期）。任务包用你的私钥签名，他导入后就会生效。</p>
+      <p class="hint">任务包和本人自设目标取更严的那个；发到别人设备上的任务码会失效。</p>
+      <p><a href="publish.html">打开发布页 →</a></p>
+    </section>
+    <section class="card">
+      <h2>4. 解除登记</h2>
+      <p>你不想再当监督人（或发布者）了？用自己的私钥签一张<strong>解除码</strong>（SLD1），对方粘进软件，你的登记就移除。</p>
+      <p class="hint">解除码必须由被解除的那一位本人签发，别人替不了；一张只能用一次。最后一位身份被解除后，对方的强制模式会自动关闭。</p>
+      <p><a href="revoke.html">打开解除页 →</a></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>先分清两种角色</h2>
+    <div class="kv">
+      <dt>监督人</dt>
+      <dd>能发布任务，也能为对方签名关闭强制模式。</dd>
+      <dt>发布者</dt>
+      <dd>只能发布任务。发布者的签名<strong>不能</strong>用来解锁，也不能提前结束。</dd>
+    </div>
+    <p class="hint">角色是对方生成邀请时选的。收到邀请时页面会显示角色；确认码只能按邀请里的角色签发。</p>
+  </section>
+
+  <section class="card">
+    <h2>三件必须记住的事</h2>
+    <ol>
+      <li><strong>私钥只存一份。</strong>邀请页生成密钥后会下载一个 <code>studylock-private.pem</code>。丢了它，以后就无法使用这把私钥签名。</li>
+      <li><strong>别把私钥发给任何人。</strong>包括对方——他拿不到私钥才锁得住自己。这个页面不会读取你电脑上的文件，除非你在解锁/发布页主动选择它。</li>
+      <li><strong>用固定版本的页面。</strong>页面代码是开源的，建议把这个目录部署到自己的静态托管（GitHub Pages / Cloudflare Pages），别用来源不明的网址生成密钥。</li>
+    </ol>
+  </section>
+
+  <section class="card">
+    <h2>本地打开也可以</h2>
+    <p>这些页面是纯静态文件，直接双击 <code>invite.html</code> 也能用（浏览器要求 <code>file://</code> 下同样支持 WebCrypto）。
+      如果浏览器因为安全策略拒绝生成密钥，就用本地静态服务器打开，例如在该目录执行 <code>python -m http.server 8080</code>，
+      然后访问 <code>http://localhost:8080/</code>。</p>
+  </section>
+</main>
+
+<footer>
+  StudyLock 强制模式 · 静态页面不含任何第三方脚本与网络请求。
+</footer>
+</body>
+</html>

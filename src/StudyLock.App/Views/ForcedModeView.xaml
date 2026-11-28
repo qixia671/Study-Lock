@@ -1,0 +1,193 @@
+<UserControl x:Class="StudyLock.App.Views.ForcedModeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="1080">
+            <Grid>
+                <TextBlock Text="强制模式" Style="{StaticResource PageTitle}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="刷新" Style="{StaticResource BaseButton}" Padding="14,7"
+                            Command="{Binding RefreshCommand}" Margin="0,0,8,0" />
+                    <Button Content="回今日" Style="{StaticResource BaseButton}" Padding="14,7"
+                            Command="{Binding HomeCommand}" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0"
+                       Text="开启后，点击开始学习或开始加练时进入全屏锁定。提前关闭需要监督人签名。" />
+
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="360" />
+                </Grid.ColumnDefinitions>
+
+                <!-- 左列 -->
+                <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                    <!-- 状态 -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="9" Height="9" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#B9B5AC" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Armed}" Value="True">
+                                                    <Setter Property="Fill" Value="{StaticResource Teal}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding ArmedText}" Style="{StaticResource CardTitle}" Margin="8,0,0,0" />
+                                <TextBlock Text="{Binding SupervisorText}" Style="{StaticResource MutedText}"
+                                           Margin="16,2,0,0" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Body}" Margin="0,12,0,0" />
+                            <Button Content="开启强制模式" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left"
+                                    Margin="0,12,0,0" Command="{Binding EnableCommand}"
+                                    Visibility="{Binding CanEnable, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Text="设备标识" Style="{StaticResource Label}" Margin="0,14,0,0" />
+                            <DockPanel Margin="0,6,0,0">
+                                <Button DockPanel.Dock="Right" Content="复制设备标识" Style="{StaticResource BaseButton}"
+                                        Margin="10,0,0,0" Padding="10,6" IsEnabled="{Binding HasDeviceId}"
+                                        Command="{Binding CopyCommand}" CommandParameter="{Binding DeviceId}" />
+                                <TextBox Text="{Binding DeviceId, Mode=OneWay}" IsReadOnly="True"
+                                         FontFamily="Consolas" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="设备标识" />
+                            </DockPanel>
+                            <Border Background="#FDF3F1" BorderBrush="#E7C9C4" BorderThickness="1"
+                                    CornerRadius="8" Padding="12" Margin="0,12,0,0"
+                                    Visibility="{Binding HasLockedReason, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding LockedReason}" Style="{StaticResource DangerText}" FontSize="13" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0" Visibility="{Binding Armed, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="申请关闭强制模式" Style="{StaticResource CardTitle}" FontSize="15" />
+                            <TextBlock Style="{StaticResource Body}" Margin="0,8,0,0" Text="正在申请关闭。监督人签名确认后，模式开关才会关闭。"
+                                       Visibility="{Binding RequestClose, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0"
+                                       Text="生成挑战码后发给监督人，由对方签名并返回应答码。关闭后，后续学习可以自由退出。" />
+                            <Button Content="生成挑战码" Style="{StaticResource BaseButton}" Padding="14,8"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding CloseChallengeCommand}" />
+                            <Border Background="#FBFBF8" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                    CornerRadius="8" Padding="10" Margin="0,10,0,0"
+                                    Visibility="{Binding HasCloseChallenge, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding CloseChallengeText}" FontFamily="Consolas" FontSize="16"
+                                               TextWrapping="Wrap" />
+                                    <Button Content="复制挑战码" Style="{StaticResource BaseButton}" Padding="10,6"
+                                            HorizontalAlignment="Left" Margin="0,8,0,0"
+                                            Command="{Binding CopyCommand}" CommandParameter="{Binding CloseChallengeText}" />
+                                </StackPanel>
+                            </Border>
+                            <TextBox Text="{Binding ResponseCode, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="60" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,10,0,0" />
+                            <Button Content="提交应答码" Style="{StaticResource DangerButton}"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding SubmitCloseCommand}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 任务包 -->
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="任务包（可选）" Style="{StaticResource CardTitle}" />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0"
+                                       Text="监督人/发布者签过名的任务码。导入后与自设目标取更严的那个。" />
+                            <TextBox Text="{Binding TaskCode, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="72" AcceptsReturn="True" TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" Margin="0,10,0,0" />
+                            <Button Content="导入任务码" Style="{StaticResource BaseButton}"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding ImportTaskCommand}" />
+                            <ItemsControl ItemsSource="{Binding Tasks}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding IssuerName}" Style="{StaticResource Value}" FontSize="14" />
+                                            <TextBlock Text="{Binding GoalDescription}" Style="{StaticResource MutedText}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- 右列：监督人和关闭 -->
+                <StackPanel Grid.Column="1">
+                    <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                        <StackPanel>
+                            <TextBlock Text="邀请监督人" Style="{StaticResource CardTitle}" FontSize="15" />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0"
+                                       Text="对方在自己的浏览器里生成密钥，私钥不会经过你。收到确认码前，不能武装。" />
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <TextBlock Text="有效期" Style="{StaticResource Label}" VerticalAlignment="Center" />
+                                <ComboBox Width="140" Margin="8,0,0,0"
+                                          ItemsSource="{Binding InviteValidityOptions}"
+                                          SelectedItem="{Binding SelectedInviteValidity}"
+                                          DisplayMemberPath="Text" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                <Button Content="生成监督人邀请" Style="{StaticResource PrimaryButton}" Padding="14,8"
+                                        Command="{Binding InviteSupervisorCommand}" />
+                                <Button Content="发布者邀请" Style="{StaticResource BaseButton}" Padding="14,8"
+                                        Margin="8,0,0,0" Command="{Binding InvitePublisherCommand}" />
+                            </StackPanel>
+
+                            <Border Background="#FBFBF8" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                                    CornerRadius="8" Padding="10" Margin="0,12,0,0"
+                                    Visibility="{Binding HasGenerated, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <TextBox Text="{Binding GeneratedLink, Mode=OneWay}" IsReadOnly="True"
+                                             TextWrapping="Wrap" BorderThickness="0" Background="Transparent" FontSize="12" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <Button Content="复制邀请码" Style="{StaticResource BaseButton}" Padding="10,6"
+                                                Command="{Binding CopyCommand}" CommandParameter="{Binding GeneratedCode}" />
+                                        <Button Content="复制链接" Style="{StaticResource BaseButton}" Padding="10,6"
+                                                Margin="8,0,0,0" Command="{Binding CopyCommand}" CommandParameter="{Binding GeneratedLink}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding GeneratedInstructions}" Style="{StaticResource MutedText}" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="粘贴确认码" Style="{StaticResource Label}" Margin="0,14,0,0" />
+                            <TextBox Text="{Binding ConfirmCode, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="64" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            <Button Content="登记公钥" Style="{StaticResource BaseButton}"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding RegisterCommand}" />
+
+                            <ItemsControl ItemsSource="{Binding Keys}" Margin="0,12,0,0">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,8">
+                                            <TextBlock Text="{Binding DisplayName}" Style="{StaticResource Value}" FontSize="14" />
+                                            <TextBlock Text="{Binding Fingerprint}" Style="{StaticResource MutedText}" FontFamily="Consolas" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="解除监督人 / 发布人" Style="{StaticResource CardTitle}" FontSize="15" />
+                            <TextBlock Style="{StaticResource MutedText}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                       Text="解除码（SLD1 开头）必须由被解除的那一位本人签发：让对方打开网页 revoke.html，用他/她自己的私钥生成，再整段发给你。解除不需要其它人同意，但一个人一张码，用过一次就失效。" />
+                            <TextBox Text="{Binding RevokeCode, UpdateSourceTrigger=PropertyChanged}"
+                                     Height="60" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,10,0,0" />
+                            <Button Content="提交解除码" Style="{StaticResource DangerButton}"
+                                    HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding RevokeCommand}" />
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                    <TextBlock Text="{Binding ErrorMessage}" Style="{StaticResource DangerText}" Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

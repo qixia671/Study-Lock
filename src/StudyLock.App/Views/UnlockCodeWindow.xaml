@@ -1,0 +1,28 @@
+<Window x:Class="StudyLock.App.Views.UnlockCodeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="一次性解锁码" Width="680" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize" Topmost="True"
+        Background="{StaticResource PageBg}" FontFamily="{StaticResource UiFont}">
+    <Border Style="{StaticResource Card}" Margin="16">
+        <StackPanel>
+            <TextBlock Text="一次性解锁码" Style="{StaticResource PageTitle}" />
+            <TextBlock Style="{StaticResource MutedText}" Margin="0,10,0,0" TextWrapping="Wrap"
+                       Text="监督人可以在方便的时候，用私钥提前签好一张或多张解锁码（SLK1 开头）发给你。锁在电脑前、没法把挑战码发出去的时候，把手里的一张贴进来就能解开。每张只能用一次，用过即作废，并且会记一次违约。" />
+
+            <TextBlock Style="{StaticResource Label}" Margin="0,16,0,6" Text="把监督人给你的解锁码贴在这里：" />
+            <TextBox x:Name="CodeBox" Height="96" AcceptsReturn="True" TextWrapping="Wrap"
+                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12" />
+
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource Red}" FontSize="13" Margin="0,10,0,0"
+                       TextWrapping="Wrap" Visibility="Collapsed" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+                <Button Content="关闭" Style="{StaticResource BaseButton}" Width="110" Margin="0,0,10,0"
+                        IsCancel="True" Click="OnCancelClick" />
+                <Button x:Name="SubmitButton" Content="解锁" Style="{StaticResource PrimaryButton}"
+                        Width="140" Click="OnSubmitClick" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

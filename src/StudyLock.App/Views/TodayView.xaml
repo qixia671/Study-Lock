@@ -1,0 +1,139 @@
+<UserControl x:Class="StudyLock.App.Views.TodayView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="Transparent">
+    <Grid MaxWidth="1120">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="350" />
+        </Grid.ColumnDefinitions>
+
+        <!-- 主卡片 -->
+        <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,20,0" VerticalAlignment="Top">
+            <StackPanel>
+                <TextBlock Text="{Binding DateText}" Style="{StaticResource Label}" />
+                <TextBlock Text="{Binding Headline}" Style="{StaticResource Hero}" Margin="0,10,0,14" />
+                <TextBlock Text="{Binding Subline}" Style="{StaticResource Body}" />
+                <Border Style="{StaticResource Divider}" Margin="0,20" />
+
+                <!-- 步骤 1：背诵新词 -->
+                <Grid Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="30" Height="30" CornerRadius="15"
+                            Background="#F1EFE7" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                            VerticalAlignment="Top">
+                        <TextBlock Text="1" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,18,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="学习与复习" Style="{StaticResource CardTitle}" FontSize="16" />
+                            <TextBlock Text="{Binding Step1Count}" Style="{StaticResource Body}" Margin="10,1,0,0" />
+                        </StackPanel>
+                        <ProgressBar Value="{Binding Step1Percent, Mode=OneWay}" Maximum="100"
+                                     Style="{StaticResource Bar}" Margin="0,10,0,0" />
+                        <TextBlock Text="{Binding Step1Hint}" Margin="0,8,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource DangerText}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Step1Hint}" Value="">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="{Binding Step1ButtonText}"
+                            Style="{StaticResource PrimaryButton}" VerticalAlignment="Top"
+                            Command="{Binding MemorizeCommand}" MinWidth="112" />
+                </Grid>
+
+                <!-- 步骤 2：严格测试 -->
+                <Grid Margin="0,0,0,22">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="30" Height="30" CornerRadius="15"
+                            Background="#F1EFE7" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                            VerticalAlignment="Top">
+                        <TextBlock Text="2" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,18,0">
+                        <TextBlock Text="严格测试" Style="{StaticResource CardTitle}" FontSize="16" />
+                        <TextBlock Text="{Binding Step2Detail}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                    </StackPanel>
+                    <Button Grid.Column="2" Content="{Binding Step2ButtonText}"
+                            Style="{StaticResource BaseButton}" VerticalAlignment="Top"
+                            IsEnabled="{Binding Step2Enabled}"
+                            Command="{Binding TestCommand}" MinWidth="112" />
+                </Grid>
+
+                <!-- 步骤 3：今日完成 -->
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="44" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Width="30" Height="30" CornerRadius="15"
+                            Background="#F1EFE7" BorderBrush="{StaticResource Line}" BorderThickness="1"
+                            VerticalAlignment="Top">
+                        <TextBlock Text="3" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                        <TextBlock Text="今日完成" Style="{StaticResource CardTitle}" FontSize="16" />
+                        <TextBlock Text="{Binding Step3Detail}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                    </StackPanel>
+                </Grid>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0"
+                        Margin="0,18,0,0" Padding="0,16,0,0"
+                        Visibility="{Binding ShowExtraStudy, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="加练新词" Style="{StaticResource CardTitle}" FontSize="16" />
+                        <TextBlock Text="{Binding ExtraStudyHint}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                        <TextBlock Text="开始后立即锁定，通过严格测试后解锁。" Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                                   Visibility="{Binding WillLockOnStart, Converter={StaticResource BoolToVis}}" />
+                        <WrapPanel Margin="0,10,0,0" Visibility="{Binding CanChooseExtraWords, Converter={StaticResource BoolToVis}}">
+                            <Label Content="新词数量" Target="{Binding ElementName=ExtraWordsInput}" VerticalAlignment="Center" Padding="0,0,8,0" />
+                            <TextBox x:Name="ExtraWordsInput" Text="{Binding ExtraWordsText, UpdateSourceTrigger=PropertyChanged}"
+                                     Width="72" MaxLength="3" VerticalContentAlignment="Center" />
+                            <Button Content="开始加练" Style="{StaticResource PrimaryButton}" Command="{Binding StartExtraCommand}"
+                                    Margin="8,0,0,0" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- 侧栏 -->
+        <StackPanel Grid.Column="1">
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource Teal}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding ForcedTitle}" Style="{StaticResource CardTitle}" FontSize="15" Margin="8,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding ForcedLine1}" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                    <TextBlock Text="{Binding ForcedLine2}" Style="{StaticResource MutedText}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding ViolationLine}" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Panel}" Visibility="{Binding HasTask, Converter={StaticResource BoolToVis}}">
+                <StackPanel>
+                    <TextBlock Text="他人发布的任务" Style="{StaticResource CardTitle}" FontSize="15" />
+                    <TextBlock Text="{Binding TaskLine}" Style="{StaticResource MutedText}" Margin="0,10,0,0" />
+                    <TextBlock Text="{Binding TaskVerified}" Style="{StaticResource MutedText}" Margin="0,4,0,0"
+                               Foreground="{StaticResource Teal}" />
+                    <Button Content="导入任务码" Style="{StaticResource BaseButton}" Margin="0,14,0,0"
+                            HorizontalAlignment="Left" Command="{Binding ImportTaskCommand}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

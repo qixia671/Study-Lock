@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyLock · 发布任务</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>发布任务</h1>
+  <p class="lead">给他定一个每日目标。任务包用你的私钥签名，他导入后生效；和本人自设目标取更严的那个。</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>一、对方的信息</h2>
+    <div class="row">
+      <div>
+        <label for="issuer">你的公钥指纹（16 位十六进制）</label>
+        <input id="issuer" type="text" maxlength="20" placeholder="例如 0419D861A81245E6" spellcheck="false">
+        <p class="hint">在软件「强制模式」页的公钥列表里能看到。</p>
+      </div>
+      <div>
+        <label for="device">对方设备标识</label>
+        <input id="device" type="text" placeholder="例如 7F3A9C2E5B1D4A80" spellcheck="false">
+        <p class="hint">软件「强制模式」页会显示「设备标识」，复制过来。</p>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="version">版本号（同一签发者必须递增）</label>
+        <input id="version" type="number" min="1" max="100000" value="1">
+        <p class="hint">老版本的任务码会被拒绝，防止旧码回放。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>二、目标与有效期</h2>
+    <div class="row">
+      <div>
+        <label for="words">每日词数（0 表示不要求）</label>
+        <input id="words" type="number" min="0" max="500" value="30">
+      </div>
+      <div>
+        <label for="accuracy">最低正确率（%）</label>
+        <input id="accuracy" type="number" min="0" max="100" value="80">
+      </div>
+      <div>
+        <label for="minutes">有效学习分钟数（0 表示不要求）</label>
+        <input id="minutes" type="number" min="0" max="600" value="0">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="validFrom">从什么时候生效</label>
+        <input id="validFrom" type="datetime-local">
+      </div>
+      <div>
+        <label for="validTo">有效期到（必填）</label>
+        <input id="validTo" type="datetime-local">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="deckId">限定词库 id（可选）</label>
+        <input id="deckId" type="text" placeholder="留空表示不限词库" spellcheck="false">
+      </div>
+    </div>
+    <label for="note">备注（可选）</label>
+    <input id="note" type="text" maxlength="120" placeholder="例如：六级前最后两周，每天 30 词。">
+  </section>
+
+  <section class="card">
+    <h2>三、用私钥签名</h2>
+    <label for="keyFile">选择私钥文件</label>
+    <input id="keyFile" type="file" accept=".pem,.txt,text/plain">
+    <label for="keyPem">或者直接粘贴私钥内容</label>
+    <textarea id="keyPem" placeholder="-----BEGIN PRIVATE KEY-----..." spellcheck="false"></textarea>
+    <p id="keyStatus" class="status muted" hidden></p>
+    <button id="sign" class="primary" style="margin-top:14px">生成任务码</button>
+    <p id="signStatus" class="status muted" hidden></p>
+
+    <div id="result" hidden>
+      <label>任务码（发回给对方，让他粘贴进软件）</label>
+      <textarea id="taskCode" readonly spellcheck="false"></textarea>
+      <div class="row" style="margin-top:12px">
+        <div><button id="copy" class="primary">复制任务码</button></div>
+        <div><button id="copyLink">复制 studylock:// 链接</button></div>
+      </div>
+      <details style="margin-top:14px">
+        <summary>查看任务包内容</summary>
+        <pre id="payloadJson" class="code"></pre>
+      </details>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>规则提醒</h2>
+    <div class="kv">
+      <dt>取最严</dt>
+      <dd>任务包和本人自设目标按词数/正确率/分钟数各取最大；限定词库时以任务包为准。</dd>
+      <dt>只增不减</dt>
+      <dd>他本人不能把目标调低；想降低目标或提前结束，只能让你签名。</dd>
+      <dt>发错设备</dt>
+      <dd>设备标识对不上，任务包会被直接拒绝。</dd>
+    </div>
+  </section>
+</main>
+
+<footer>StudyLock 强制模式 · 任务包在本页签名，私钥不上传。</footer>
+
+<script src="lib.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  let privateKey = null;
+
+  function nowLocalValue(offsetDays) {
+    const date = new Date(Date.now() + offsetDays * 86400000);
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function readNumber(id, fallback) {
+    const value = Number($(id).value);
+    return Number.isFinite(value) ? value : fallback;
+  }
+
+  async function loadKey(text, label) {
+    try {
+      if (!text || !text.includes('PRIVATE KEY')) {
+        throw new Error('这不是私钥文件：内容里没有 PRIVATE KEY 标记。');
+      }
+      privateKey = await SL.importPrivateKey(text);
+      SL.setStatus($('keyStatus'), '已载入私钥' + (label ? '（' + label + '）' : '') + '。', 'ok');
+    } catch (error) {
+      privateKey = null;
+      SL.setStatus($('keyStatus'), '载入失败：' + error.message, 'err');
+    }
+  }
+
+  function buildPackage() {
+    const issuer = ($('issuer').value || '').trim().toUpperCase();
+    const device = ($('device').value || '').trim();
+    const words = readNumber('words', 0);
+    const accuracy = readNumber('accuracy', 0);
+    const minutes = readNumber('minutes', 0);
+    const version = readNumber('version', 1);
+
+    if (!/^[0-9A-F]{8,32}$/.test(issuer)) {
+      throw new Error('公钥指纹看起来不对：应当是 16 位左右的十六进制。');
+    }
+    if (!device) {
+      throw new Error('请填写对方的设备标识。');
+    }
+    if (!Number.isInteger(version) || version < 1) {
+      throw new Error('版本号必须是大于 0 的整数。');
+    }
+    if (words <= 0 && minutes <= 0) {
+      throw new Error('词数和分钟数至少要填一个大于 0 的目标。');
+    }
+    if (words < 0 || words > 500) {
+      throw new Error('每日词数应在 0~500 之间。');
+    }
+    if (accuracy < 0 || accuracy > 100) {
+      throw new Error('正确率应在 0~100 之间。');
+    }
+    if (minutes < 0 || minutes > 600) {
+      throw new Error('分钟数应在 0~600 之间。');
+    }
+
+    const validFrom = SL.isoWithOffset($('validFrom').value) || new Date().toISOString();
+    const validTo = SL.isoWithOffset($('validTo').value);
+    if (!validTo) {
+      throw new Error('请填写有效期截止时间。');
+    }
+    if (new Date(validTo) <= new Date(validFrom)) {
+      throw new Error('有效期截止时间必须晚于生效时间。');
+    }
+
+    const pkg = {
+      issuer,
+      audience: 'local',
+      device,
+      version,
+      validFrom,
+      validTo,
+      words,
+      accuracy: accuracy / 100,
+      minutes,
+      issuedUtc: new Date().toISOString(),
+    };
+
+    const deckId = ($('deckId').value || '').trim();
+    if (deckId) {
+      pkg.deckId = deckId;
+    }
+
+    const note = ($('note').value || '').trim();
+    if (note) {
+      pkg.note = note;
+    }
+
+    return pkg;
+  }
+
+  $('keyFile').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) {
+      return;
+    }
+    const text = await file.text();
+    $('keyPem').value = text;
+    await loadKey(text, file.name);
+  });
+
+  $('keyPem').addEventListener('change', () => loadKey($('keyPem').value.trim(), '粘贴'));
+
+  $('sign').addEventListener('click', async () => {
+    if (!privateKey) {
+      SL.setStatus($('signStatus'), '请先载入私钥文件。', 'err');
+      return;
+    }
+    $('sign').disabled = true;
+    try {
+      const pkg = buildPackage();
+      const payload = SL.b64urlEncodeJson(pkg);
+      const signedText = 'SLT1.' + payload;
+      const signature = await SL.signText(privateKey, signedText);
+      const code = signedText + '.' + signature;
+      $('taskCode').value = code;
+      $('payloadJson').textContent = JSON.stringify(pkg, null, 2);
+      SL.show($('result'), true);
+      SL.setStatus($('signStatus'), '任务码已生成。', 'ok');
+    } catch (error) {
+      SL.setStatus($('signStatus'), error.message, 'err');
+    } finally {
+      $('sign').disabled = false;
+    }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const ok = await SL.copyText($('taskCode').value);
+    SL.setStatus($('signStatus'), ok ? '任务码已复制。' : '复制失败，请手动全选复制。', ok ? 'ok' : 'err');
+  });
+
+  $('copyLink').addEventListener('click', async () => {
+    const code = $('taskCode').value;
+    if (!code) {
+      return;
+    }
+    const link = 'studylock://task?code=' + encodeURIComponent(code);
+    const ok = await SL.copyText(link);
+    SL.setStatus($('signStatus'), ok ? '链接已复制。' : '复制失败，请手动复制任务码。', ok ? 'ok' : 'err');
+  });
+
+  $('validFrom').value = nowLocalValue(0);
+  $('validTo').value = nowLocalValue(30);
+})();
+</script>
+</body>
+</html>

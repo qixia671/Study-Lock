@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>StudyLock.Core</RootNamespace>
+    <AssemblyName>StudyLock.Core</AssemblyName>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,83 @@
+<Window x:Class="StudyLock.App.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding WindowTitle}"
+        Icon="/assets/app.ico"
+        Width="1180"
+        Height="840"
+        MinWidth="980"
+        MinHeight="700"
+        Background="{StaticResource PageBg}"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <Style x:Key="TopNav" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- 顶栏：品牌 + 导航胶囊 + 模式徽标 -->
+        <Border Grid.Row="0"
+                Background="{StaticResource PageBg}"
+                Padding="32,22,32,14"
+                Visibility="{Binding ShowNav, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="背词锁" Style="{StaticResource Brand}" />
+                    <TextBlock Text="·" Style="{StaticResource Brand}" Margin="8,0" Foreground="{StaticResource Muted}" />
+                    <TextBlock Text="{Binding BrandSub}" Style="{StaticResource Brand}" FontWeight="Normal" Foreground="{StaticResource Ink2}" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button Content="今日" Style="{StaticResource TopNav}" Command="{Binding TodayCommand}" />
+                    <Button Content="词库" Style="{StaticResource TopNav}" Command="{Binding DecksCommand}" />
+                    <Button Content="进度" Style="{StaticResource TopNav}" Command="{Binding StatsCommand}" />
+                    <Button Content="设置" Style="{StaticResource TopNav}" Command="{Binding SettingsCommand}" />
+                    <Button Content="强制模式" Style="{StaticResource TopNav}" Command="{Binding ForcedModeCommand}" />
+                    <Border CornerRadius="14" Padding="12,6" Background="#F1EFE7" BorderBrush="{StaticResource Line}" BorderThickness="1" Margin="6,0,0,0">
+                        <TextBlock Text="{Binding ModeBadge}" FontSize="13" Foreground="{StaticResource Ink2}" />
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 内容 -->
+        <ContentControl Grid.Row="1" Content="{Binding CurrentPage}" Margin="32,0,32,20" />
+
+        <!-- 底部状态与错误：锁定时也要可见，否则出错时界面上什么提示都没有 -->
+        <StackPanel Grid.Row="2" Margin="32,0,32,18">
+            <TextBlock Text="{Binding StatusMessage}" Style="{StaticResource MutedText}" />
+            <TextBlock Text="{Binding ErrorMessage}" Margin="0,4,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock" BasedOn="{StaticResource DangerText}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ErrorMessage}" Value="">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+    </Grid>
+</Window>

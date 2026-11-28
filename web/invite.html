@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyLock · 接受邀请</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>接受邀请</h1>
+  <p class="lead">把对方发来的邀请码粘进来，页面会生成一对只属于你的密钥，并给你一段确认码。</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>第一步：读邀请码</h2>
+    <label for="invite">邀请码（以 SLI1. 开头，长一点没关系）</label>
+    <textarea id="invite" placeholder="SLI1.eyJpbnZpdGVJZCI6..." spellcheck="false"></textarea>
+    <div class="row" style="margin-top:12px">
+      <div><button id="parse" class="primary">解析邀请码</button></div>
+      <div><button id="fromLink">从网址里读取</button></div>
+    </div>
+    <p id="parseStatus" class="status muted" hidden></p>
+
+    <div id="inviteInfo" hidden>
+      <dl class="kv">
+        <dt>角色</dt><dd id="roleText">—</dd>
+        <dt>称呼</dt><dd id="nameText">—</dd>
+        <dt>设备</dt><dd id="deviceText">—</dd>
+        <dt>有效期至</dt><dd id="expiresText">—</dd>
+      </dl>
+      <label for="displayName">你的称呼（可选，对方会看到）</label>
+      <input id="displayName" type="text" maxlength="40" placeholder="例如：老王">
+    </div>
+  </section>
+
+  <section class="card" id="generateCard" hidden>
+    <h2>第二步：生成密钥并拿到确认码</h2>
+    <p class="hint">密钥在你的浏览器里生成。生成后请立刻下载私钥文件；刷新页面就再也拿不回来了。</p>
+    <button id="generate" class="primary" style="margin-top:12px">生成密钥对</button>
+    <p id="genStatus" class="status muted" hidden></p>
+
+    <div id="result" hidden>
+      <label>确认码（发回给对方，让他粘贴进软件）</label>
+      <textarea id="confirmCode" readonly spellcheck="false"></textarea>
+      <div class="row" style="margin-top:12px">
+        <div><button id="copyConfirm" class="primary">复制确认码</button></div>
+        <div><button id="downloadKey">下载私钥（重要）</button></div>
+      </div>
+
+      <div class="warnbox">
+        私钥文件名是 <code>studylock-private.pem</code>。它只属于你：不要发给对方，也不要放在共享网盘里。
+        以后对方申请提前结束时，你需要用它来签应答码。
+      </div>
+
+      <details style="margin-top:14px">
+        <summary>查看公钥指纹 / 公钥内容</summary>
+        <dl class="kv">
+          <dt>公钥指纹</dt><dd id="fingerprint">—</dd>
+        </dl>
+        <pre id="publicPem" class="code"></pre>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer>StudyLock 强制模式 · 密钥只在本页内存里，关闭页面即消失。</footer>
+
+<script src="lib.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const roleNames = { supervisor: '监督人（可发布任务、可签名解锁）', publisher: '发布者（只能发布任务）' };
+
+  let invitation = null;
+  let keypair = null;
+  let confirmationCode = '';
+
+  function readInviteFromLocation() {
+    const params = new URLSearchParams(location.search || '');
+    const code = params.get('code');
+    if (code) {
+      $('invite').value = code;
+      parseInvite();
+    }
+  }
+
+  function parseInvite() {
+    try {
+      const parsed = SL.parseInvite($('invite').value);
+      if (!parsed.inviteId || !parsed.device || !parsed.nonce || !parsed.role) {
+        throw new Error('邀请码内容不完整：缺少邀请编号、设备或角色。');
+      }
+      invitation = parsed;
+      if (Date.parse(parsed.expiresUtc) <= Date.now()) {
+        throw new Error('这条邀请已经过期了，请让对方重新生成。');
+      }
+      $('roleText').textContent = roleNames[parsed.role] || parsed.role;
+      $('nameText').textContent = parsed.name || '（未填写）';
+      $('deviceText').textContent = parsed.device;
+      $('expiresText').textContent = new Date(parsed.expiresUtc).toLocaleString();
+      $('displayName').value = '';
+      SL.show($('inviteInfo'), true);
+      SL.show($('generateCard'), true);
+      SL.show($('result'), false);
+      SL.setStatus($('parseStatus'), '邀请有效，可以继续生成密钥。', 'ok');
+    } catch (error) {
+      invitation = null;
+      SL.show($('inviteInfo'), false);
+      SL.show($('generateCard'), false);
+      SL.setStatus($('parseStatus'), error.message, 'err');
+    }
+  }
+
+  async function generate() {
+    if (!invitation) {
+      return;
+    }
+    $('generate').disabled = true;
+    SL.setStatus($('genStatus'), '正在生成 P-256 密钥…', 'muted');
+    try {
+      keypair = await SL.generateKeypair();
+      const confirmation = await SL.makeConfirmation(invitation, $('displayName').value, keypair.publicPem);
+      const payload = SL.b64urlEncodeJson(confirmation);
+      const signedText = 'SLC1.' + payload;
+      const signature = await SL.signText(keypair.privateKey, signedText);
+      confirmationCode = signedText + '.' + signature;
+
+      $('confirmCode').value = confirmationCode;
+      $('publicPem').textContent = keypair.publicPem;
+      $('fingerprint').textContent = await SL.fingerprint(keypair.publicPem);
+      SL.show($('result'), true);
+      SL.setStatus($('genStatus'), '密钥已生成。先下载私钥，再把确认码发给对方。', 'ok');
+    } catch (error) {
+      SL.setStatus($('genStatus'), '生成失败：' + error.message, 'err');
+    } finally {
+      $('generate').disabled = false;
+    }
+  }
+
+  $('parse').addEventListener('click', parseInvite);
+  $('fromLink').addEventListener('click', readInviteFromLocation);
+  $('generate').addEventListener('click', generate);
+
+  $('copyConfirm').addEventListener('click', async () => {
+    const ok = await SL.copyText(confirmationCode);
+    SL.setStatus($('genStatus'), ok ? '确认码已复制。' : '复制失败，请手动全选复制。', ok ? 'ok' : 'err');
+  });
+
+  $('downloadKey').addEventListener('click', () => {
+    if (!keypair) {
+      return;
+    }
+    SL.downloadText('studylock-private.pem', keypair.privatePem);
+    SL.setStatus($('genStatus'), '私钥已下载。请把它放到安全的地方（不要发给对方）。', 'warn');
+  });
+
+  if (location.search) {
+    readInviteFromLocation();
+  }
+})();
+</script>
+</body>
+</html>

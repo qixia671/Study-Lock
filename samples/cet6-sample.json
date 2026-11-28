@@ -1,0 +1,92 @@
+[
+  {
+    "word": "abandon",
+    "phonetic": "/əˈbændən/",
+    "meaning": "v. 放弃；抛弃",
+    "example": "They had to abandon the plan because of the storm.",
+    "example_zh": "暴风雨迫使他们放弃了这个计划。",
+    "level": "CET6",
+    "tags": "高频;写作"
+  },
+  {
+    "word": "coherent",
+    "phonetic": "/kəʊˈhɪərənt/",
+    "meaning": "adj. 连贯的；条理清楚的",
+    "example": "He gave a coherent explanation of the issue.",
+    "example_zh": "他对问题做了条理清楚的解释。",
+    "level": "CET6",
+    "tags": "写作"
+  },
+  {
+    "word": "comprehensive",
+    "phonetic": "/ˌkɒmprɪˈhensɪv/",
+    "meaning": "adj. 全面的；综合的",
+    "example": "The book offers a comprehensive overview.",
+    "example_zh": "这本书提供了全面的概览。",
+    "level": "CET6",
+    "tags": "写作"
+  },
+  {
+    "word": "derive",
+    "phonetic": "/dɪˈraɪv/",
+    "meaning": "v. 得到；源于",
+    "example": "The word derives from Latin.",
+    "example_zh": "这个词源自拉丁语。",
+    "level": "CET6",
+    "tags": "阅读"
+  },
+  {
+    "word": "eliminate",
+    "phonetic": "/ɪˈlɪmɪneɪt/",
+    "meaning": "v. 消除；淘汰",
+    "example": "We must eliminate waste in the process.",
+    "example_zh": "我们必须消除流程中的浪费。",
+    "level": "CET6",
+    "tags": "高频"
+  },
+  {
+    "word": "facilitate",
+    "phonetic": "/fəˈsɪlɪteɪt/",
+    "meaning": "v. 促进；使便利",
+    "example": "The new software facilitates teamwork.",
+    "example_zh": "新软件促进了团队协作。",
+    "level": "CET6",
+    "tags": "写作"
+  },
+  {
+    "word": "hypothesis",
+    "phonetic": "/haɪˈpɒθəsɪs/",
+    "meaning": "n. 假设",
+    "example": "The data supports our hypothesis.",
+    "example_zh": "数据支持我们的假设。",
+    "level": "CET6",
+    "tags": "阅读"
+  },
+  {
+    "word": "implement",
+    "phonetic": "/ˈɪmplɪment/",
+    "meaning": "v. 实施；执行",
+    "example": "The school will implement the new policy next term.",
+    "example_zh": "学校将在下学期实施新政策。",
+    "level": "CET6",
+    "tags": "写作"
+  },
+  {
+    "word": "inevitable",
+    "phonetic": "/ɪnˈevɪtəbl/",
+    "meaning": "adj. 不可避免的",
+    "example": "Change is inevitable.",
+    "example_zh": "变化是不可避免的。",
+    "level": "CET6",
+    "tags": "写作"
+  },
+  {
+    "word": "persist",
+    "phonetic": "/pəˈsɪst/",
+    "meaning": "v. 坚持；持续",
+    "example": "If the pain persists, see a doctor.",
+    "example_zh": "如果疼痛持续，请就医。",
+    "level": "CET6",
+    "tags": "听力"
+  }
+]

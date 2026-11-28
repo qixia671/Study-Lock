@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyLock · 解除监督人 / 发布人</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>解除我自己的登记</h1>
+  <p class="lead">
+    这一页只做一件事：用你自己的私钥签一张<strong>解除码</strong>（SLD1）。
+    对方把解除码粘进软件，你在这台机器上的登记就被移除；解除码只能由被解除的那一位本人签发，
+    别人（包括对方本人）伪造不了。
+  </p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>第一步：你的私钥</h2>
+    <p class="hint">
+      选当初在邀请页下载的 <code>studylock-private.pem</code>。文件只在浏览器内存里读，不会上传。
+    </p>
+    <label for="keyFile">选择私钥文件</label>
+    <input id="keyFile" type="file" accept=".pem,.txt,text/plain">
+    <label for="keyPem">或者直接粘贴私钥内容</label>
+    <textarea id="keyPem" placeholder="-----BEGIN PRIVATE KEY-----..." spellcheck="false"></textarea>
+    <p id="keyStatus" class="status muted" hidden></p>
+  </section>
+
+  <section class="card" id="ticketCard" hidden>
+    <h2>第二步：解除码写给哪台机器</h2>
+    <div class="row">
+      <div>
+        <label for="issuer">你的公钥指纹（自动算出）</label>
+        <input id="issuer" readonly spellcheck="false" placeholder="待计算">
+      </div>
+      <div>
+        <label for="device">对方的设备标识</label>
+        <input id="device" placeholder="32 位大写编号（在对方强制模式页）" spellcheck="false">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="role">你的身份</label>
+        <select id="role">
+          <option value="supervisor">监督人</option>
+          <option value="publisher">发布者</option>
+        </select>
+      </div>
+      <div>
+        <label for="validUntil">有效期（可留空：长期有效）</label>
+        <input id="validUntil" type="datetime-local">
+      </div>
+    </div>
+    <label for="note">备注（可选，会显示给对方）</label>
+    <input id="note" placeholder="例：我毕业了，不再监督" maxlength="60" spellcheck="false">
+  </section>
+
+  <section class="card" id="signCard" hidden>
+    <h2>第三步：生成解除码</h2>
+    <button id="sign" class="primary">用私钥签发解除码</button>
+    <p id="signStatus" class="status muted" hidden></p>
+
+    <div id="result" hidden>
+      <label>解除码（整段发给对方，让他粘进软件）</label>
+      <textarea id="revokeCode" readonly spellcheck="false"></textarea>
+      <div class="row" style="margin-top:12px">
+        <div><button id="copy" class="primary">复制解除码</button></div>
+      </div>
+      <div class="warnbox">
+        这张码只能用一次，用掉即作废。它只解除<strong>你这一位</strong>；如果对方机器上一位身份都不剩，
+        强制模式会自动关闭并停止自动重新武装——所以签之前想清楚：你真的要让对方回到没人监督的状态吗？
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  StudyLock 强制模式 · 静态页面不含任何第三方脚本与网络请求。
+</footer>
+
+<script src="lib.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const status = (el, text, kind) => SL.setStatus(el, text, kind);
+
+  // P-256 SubjectPublicKeyInfo 的固定前缀；后面接 0x04 || X || Y（各 32 字节）。
+  const SPKI_PREFIX = new Uint8Array([
+    0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01,
+    0x06, 0x08, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00,
+  ]);
+
+  function b64urlToBytes(text) {
+    const normalized = (text || '').replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    const binary = atob(padded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      out[i] = binary.charCodeAt(i);
+    }
+    return out;
+  }
+
+  /** 只拿到私钥也要算指纹：从 JWK 的 x/y 拼回 SPKI，再按 C# 端同样的方式取前 8 字节。 */
+  async function fingerprintOf(privatePem) {
+    const key = await crypto.subtle.importKey(
+      'pkcs8',
+      SL.derFromPem(privatePem),
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      true,
+      ['sign']);
+    const jwk = await crypto.subtle.exportKey('jwk', key);
+    const spki = new Uint8Array(SPKI_PREFIX.length + 65);
+    spki.set(SPKI_PREFIX, 0);
+    spki[SPKI_PREFIX.length] = 0x04;
+    spki.set(b64urlToBytes(jwk.x), SPKI_PREFIX.length + 1);
+    spki.set(b64urlToBytes(jwk.y), SPKI_PREFIX.length + 33);
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', spki));
+    return [...digest].slice(0, 8).map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
+  function randomNonce() {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  }
+
+  let privatePem = '';
+  let issuerFingerprint = '';
+
+  async function useKey(text) {
+    privatePem = (text || '').trim();
+    if (!privatePem) {
+      return;
+    }
+    try {
+      issuerFingerprint = await fingerprintOf(privatePem);
+      $('issuer').value = issuerFingerprint;
+      status($('keyStatus'), '私钥读取成功，指纹已算出。', 'ok');
+      SL.show($('ticketCard'), true);
+      SL.show($('signCard'), true);
+    } catch (error) {
+      privatePem = '';
+      issuerFingerprint = '';
+      status($('keyStatus'), '这个私钥读不出来：' + error.message, 'error');
+    }
+  }
+
+  $('keyFile').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) {
+      return;
+    }
+    $('keyPem').value = await file.text();
+    await useKey($('keyPem').value);
+  });
+
+  $('keyPem').addEventListener('change', () => useKey($('keyPem').value));
+
+  $('sign').addEventListener('click', async () => {
+    status($('signStatus'), '', 'muted');
+    const device = ($('device').value || '').trim().toUpperCase();
+    if (!device) {
+      status($('signStatus'), '请填对方的设备标识（32 位大写编号）。', 'error');
+      return;
+    }
+    if (!privatePem) {
+      status($('signStatus'), '请先在第 1 步选择或粘贴私钥。', 'error');
+      return;
+    }
+
+    try {
+      const ticket = {
+        issuer: issuerFingerprint,
+        device,
+        role: $('role').value,
+        nonce: randomNonce(),
+        issuedUtc: new Date().toISOString(),
+      };
+      const validUntil = SL.isoWithOffset($('validUntil').value);
+      if (validUntil) {
+        ticket.validUntilUtc = validUntil;
+      }
+      const note = ($('note').value || '').trim();
+      if (note) {
+        ticket.note = note;
+      }
+
+      const signed = 'SLD1.' + SL.b64urlEncodeJson(ticket);
+      const signature = await SL.signText(await SL.importPrivateKey(privatePem), signed);
+      const code = signed + '.' + signature;
+
+      $('revokeCode').value = code;
+      SL.show($('result'), true);
+      status($('signStatus'), '已生成。整段复制发给对方。', 'ok');
+    } catch (error) {
+      status($('signStatus'), '生成失败：' + error.message, 'error');
+    }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    try {
+      await SL.copyText($('revokeCode').value);
+      status($('signStatus'), '已复制到剪贴板。', 'ok');
+    } catch (error) {
+      status($('signStatus'), '复制失败，请手动全选复制。', 'error');
+    }
+  });
+})();
+</script>
+</body>
+</html>

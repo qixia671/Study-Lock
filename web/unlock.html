@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>StudyLock · 签名解锁</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>签名解锁</h1>
+  <p class="lead">收到对方的挑战码时，可以签发应答码。对方发不出挑战码时，可以提前为他的设备签发一次性解锁码。</p>
+  <p><a href="#ticket">直接生成一次性解锁码 ↓</a></p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>第一步：挑战码</h2>
+    <label for="challenge">挑战码（以 SL1. 开头）</label>
+    <textarea id="challenge" placeholder="SL1.1A2B3C4D.KKKKKKKK.1764000000" spellcheck="false"></textarea>
+    <button id="parse" class="primary" style="margin-top:12px">解析挑战码</button>
+    <p id="parseStatus" class="status muted" hidden></p>
+
+    <dl class="kv" id="challengeInfo" hidden>
+      <dt>学会话号</dt><dd id="sessionShort">—</dd>
+      <dt>签发时间</dt><dd id="issuedText">—</dd>
+      <dt>用途</dt><dd>解锁一次；用后作废，并在对方机器上记一次违约。</dd>
+    </dl>
+  </section>
+
+  <section class="card" id="keyCard" hidden>
+    <h2>第二步：你的私钥</h2>
+    <p class="hint">选你当初在邀请页下载的 <code>studylock-private.pem</code>。文件只在浏览器内存里读，不会上传。</p>
+    <label for="keyFile">选择私钥文件</label>
+    <input id="keyFile" type="file" accept=".pem,.txt,text/plain">
+    <label for="keyPem">或者直接粘贴私钥内容</label>
+    <textarea id="keyPem" placeholder="-----BEGIN PRIVATE KEY-----..." spellcheck="false"></textarea>
+    <p id="keyStatus" class="status muted" hidden></p>
+  </section>
+
+  <section class="card" id="signCard" hidden>
+    <h2>第三步：生成应答码</h2>
+    <button id="sign" class="primary">用私钥签名</button>
+    <p id="signStatus" class="status muted" hidden></p>
+
+    <div id="result" hidden>
+      <label>应答码（整段发回给对方）</label>
+      <textarea id="responseCode" readonly spellcheck="false"></textarea>
+      <div class="row" style="margin-top:12px">
+        <div><button id="copy" class="primary">复制应答码</button></div>
+      </div>
+      <div class="warnbox">
+        这段应答码只能用一次。发出去之前想清楚：对方说的情况是不是真的需要提前结束。
+        如果你觉得还能坚持，直接不回复就是否决。
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="ticket">
+    <h2>一次性解锁码（SLK1）</h2>
+    <p class="hint">使用已经登记的监督人私钥和对方的设备标识即可签发。对方可在锁定界面直接使用，每张使用一次，并记一次违约。</p>
+    <label for="ticketKeyFile">选择监督人私钥文件</label>
+    <input id="ticketKeyFile" type="file" accept=".pem,.txt,text/plain">
+    <label for="ticketKeyPem">或者直接粘贴私钥内容</label>
+    <textarea id="ticketKeyPem" placeholder="-----BEGIN PRIVATE KEY-----..." spellcheck="false"></textarea>
+    <div class="row">
+      <div>
+        <label for="ticketIssuer">你的公钥指纹（可留空）</label>
+        <input id="ticketIssuer" placeholder="A1B2C3D4E5F60718" spellcheck="false">
+      </div>
+      <div>
+        <label for="ticketDevice">对方的设备标识</label>
+        <input id="ticketDevice" placeholder="32 位大写编号（在对方强制模式页）" spellcheck="false">
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <label for="ticketStart">起始序号</label>
+        <input id="ticketStart" type="number" min="1" value="1">
+      </div>
+      <div>
+        <label for="ticketCount">生成张数（最多 20）</label>
+        <input id="ticketCount" type="number" min="1" max="20" value="1">
+      </div>
+      <div>
+        <label for="ticketUntil">有效期（可留空）</label>
+        <input id="ticketUntil" type="date">
+      </div>
+    </div>
+    <label for="ticketNote">备注（会写进对方的违约记录）</label>
+    <input id="ticketNote" placeholder="例如：考试当天急用">
+    <button id="ticketSign" class="primary" style="margin-top:12px">生成解锁码</button>
+    <p id="ticketStatus" class="status muted" hidden></p>
+    <div id="ticketResult" hidden>
+      <label>解锁码（一行一张，整段发过去）</label>
+      <textarea id="ticketCodes" readonly spellcheck="false"></textarea>
+      <div class="row" style="margin-top:12px">
+        <div><button id="ticketCopy" class="primary">复制全部</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>哪些签名没用</h2>
+    <div class="kv">
+      <dt>发布者私钥</dt>
+      <dd>不能解锁。发布者只能发布任务，软件会直接拒绝它的签名。</dd>
+      <dt>别人的私钥</dt>
+      <dd>对不上这台机器登记的监督人公钥，验签会失败。</dd>
+      <dt>过期挑战码</dt>
+      <dd>挑战码有有效期（默认 10 分钟），过期要让他重新生成。</dd>
+    </div>
+  </section>
+</main>
+
+<footer>StudyLock 强制模式 · 签名在本页完成，私钥不上传。</footer>
+
+<script src="lib.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  let challenge = null;
+  let privateKey = null;
+  let privatePem = '';
+
+  function parseChallenge() {
+    try {
+      challenge = SL.parseChallenge($('challenge').value);
+      $('sessionShort').textContent = challenge.sessionShort;
+      $('issuedText').textContent = challenge.issuedAt.toLocaleString();
+      SL.show($('challengeInfo'), true);
+      SL.show($('keyCard'), true);
+      SL.show($('signCard'), true);
+      SL.show($('result'), false);
+      SL.setStatus($('parseStatus'), '挑战码格式正确。', 'ok');
+    } catch (error) {
+      challenge = null;
+      SL.show($('challengeInfo'), false);
+      SL.show($('keyCard'), false);
+      SL.show($('signCard'), false);
+      SL.setStatus($('parseStatus'), error.message, 'err');
+    }
+  }
+
+  async function loadKey(text, label) {
+    try {
+      if (!text || !text.includes('PRIVATE KEY')) {
+        throw new Error('这不是私钥文件：内容里没有 PRIVATE KEY 标记。');
+      }
+      privateKey = await SL.importPrivateKey(text);
+      privatePem = text;
+      SL.setStatus($('keyStatus'), '已载入私钥' + (label ? '（' + label + '）' : '') + '。', 'ok');
+      $('sign').disabled = false;
+    } catch (error) {
+      privateKey = null;
+      privatePem = '';
+      $('sign').disabled = true;
+      SL.setStatus($('keyStatus'), '载入失败：' + error.message, 'err');
+    }
+  }
+
+  $('parse').addEventListener('click', parseChallenge);
+
+  $('keyFile').addEventListener('change', async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) {
+      return;
+    }
+    const text = await file.text();
+    $('keyPem').value = text;
+    await loadKey(text, file.name);
+  });
+
+  $('keyPem').addEventListener('change', () => loadKey($('keyPem').value.trim(), '粘贴'));
+  $('sign').addEventListener('click', async () => {
+    if (!challenge || !privateKey) {
+      return;
+    }
+    $('sign').disabled = true;
+    SL.setStatus($('signStatus'), '正在签名…', 'muted');
+    try {
+      const signature = await SL.signText(privateKey, challenge.normalized);
+      const response = 'SLU1.' + SL.b64urlEncodeText(challenge.normalized) + '.' + signature;
+      $('responseCode').value = response;
+      SL.show($('result'), true);
+      SL.setStatus($('signStatus'), '应答码已生成。整段发回去就行。', 'ok');
+    } catch (error) {
+      SL.setStatus($('signStatus'), '签名失败：' + error.message, 'err');
+    } finally {
+      $('sign').disabled = false;
+    }
+  });
+
+  $('copy').addEventListener('click', async () => {
+    const ok = await SL.copyText($('responseCode').value);
+    SL.setStatus($('signStatus'), ok ? '应答码已复制。' : '复制失败，请手动全选复制。', ok ? 'ok' : 'err');
+  });
+
+  $('sign').disabled = true;
+})();
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+
+  function isoNow() {
+    const d = new Date();
+    const minutes = -d.getTimezoneOffset();
+    const sign = minutes >= 0 ? '+' : '-';
+    const abs = Math.abs(minutes);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
+      `T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` +
+      `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+  }
+
+  async function generateTickets() {
+    const button = $('ticketSign');
+    const status = $('ticketStatus');
+    button.disabled = true;
+    SL.show($('ticketResult'), false);
+    try {
+      const pem = $('ticketKeyPem').value.trim();
+      const file = $('ticketKeyFile').files[0];
+      if (!pem && !file) {
+        throw new Error('请在本区域选择监督人私钥文件，或粘贴私钥内容。');
+      }
+
+      const issuer = $('ticketIssuer').value.trim().toUpperCase();
+
+      const device = $('ticketDevice').value.trim().toUpperCase();
+      if (!device) {
+        throw new Error('请填对方的设备标识（在他「强制模式」页能看到）。');
+      }
+
+      const start = Math.max(1, Number.parseInt($('ticketStart').value, 10) || 1);
+      const count = Math.min(20, Math.max(1, Number.parseInt($('ticketCount').value, 10) || 1));
+      const untilRaw = $('ticketUntil').value;
+      const validUntilUtc = untilRaw ? SL.isoWithOffset(untilRaw + 'T23:59:59') : null;
+      const note = $('ticketNote').value.trim();
+
+      SL.setStatus(status, '正在签名…', 'muted');
+      const key = await SL.importPrivateKey(pem || await file.text());
+      const codes = [];
+      for (let index = 0; index < count; index += 1) {
+        const ticket = {
+          device,
+          sequence: start + index,
+          issuedUtc: isoNow(),
+        };
+        if (issuer) {
+          ticket.issuer = issuer;
+        }
+        if (validUntilUtc) {
+          ticket.validUntilUtc = validUntilUtc;
+        }
+        if (note) {
+          ticket.note = note;
+        }
+
+        const payload = SL.b64urlEncodeText(JSON.stringify(ticket));
+        const signed = 'SLK1.' + payload;
+        const signature = await SL.signText(key, signed);
+        codes.push(signed + '.' + signature);
+      }
+
+      $('ticketCodes').value = codes.join('\n');
+      SL.show($('ticketResult'), true);
+      SL.setStatus(status, `已生成 ${codes.length} 张解锁码。每张只能用一次。`, 'ok');
+    } catch (error) {
+      SL.setStatus(status, error.message, 'err');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  $('ticketKeyFile').addEventListener('change', (event) => {
+    if (event.target.files.length > 0) {
+      $('ticketKeyPem').value = '';
+    }
+  });
+  $('ticketKeyPem').addEventListener('input', () => {
+    $('ticketKeyFile').value = '';
+  });
+  $('ticketSign').addEventListener('click', generateTickets);
+  $('ticketCopy').addEventListener('click', async () => {
+    const ok = await SL.copyText($('ticketCodes').value);
+    SL.setStatus($('ticketStatus'), ok ? '解锁码已复制。' : '复制失败，请手动全选复制。', ok ? 'ok' : 'err');
+  });
+})();
+</script>
+</body>
+</html>
