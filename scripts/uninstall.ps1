@@ -26,6 +26,37 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw '本脚本必须以管理员身份运行。'
 }
 
+if (!$PSBoundParameters.ContainsKey('InstallDir')) {
+    $serviceKey = "HKLM:\SYSTEM\CurrentControlSet\Services\$serviceName"
+    $imagePath = (Get-ItemProperty -LiteralPath $serviceKey -Name ImagePath -ErrorAction SilentlyContinue).ImagePath
+    if ($imagePath -match '^\s*"?([A-Za-z]:\\[^"]+\\StudyLock\.Service\.exe)"?\s*$') {
+        $InstallDir = [IO.Path]::GetDirectoryName($matches[1])
+    } else {
+        $scriptInstallDir = Split-Path -Parent $PSScriptRoot
+        if (Test-Path -LiteralPath (Join-Path $scriptInstallDir 'StudyLock.Service.exe') -PathType Leaf) {
+            $InstallDir = $scriptInstallDir
+        }
+    }
+}
+$InstallDir = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
+if ($RemoveInstallDir -and (Test-Path -LiteralPath $InstallDir)) {
+    foreach ($name in @('StudyLock.Service.exe', 'StudyLock.App.exe')) {
+        if (!(Test-Path -LiteralPath (Join-Path $InstallDir $name) -PathType Leaf)) {
+            throw "安装目录缺少 $name，已取消删除：$InstallDir"
+        }
+    }
+    $parent = Get-Item -LiteralPath $InstallDir -Force
+    while ($parent) {
+        if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw "不能删除通过链接或挂载点访问的安装目录：$InstallDir"
+        }
+        $parent = $parent.Parent
+    }
+    if (Get-ChildItem -LiteralPath $InstallDir -Recurse -Force -Attributes ReparsePoint) {
+        throw "安装目录中含有链接或挂载点，已取消删除：$InstallDir"
+    }
+}
+
 Write-Host '==> 停止服务' -ForegroundColor Cyan
 $svc = Get-Service -Name $serviceName -ErrorAction SilentlyContinue
 if ($svc) {
@@ -43,7 +74,7 @@ else {
 
 Write-Host '==> 结束残留的学习界面进程' -ForegroundColor Cyan
 Get-Process -Name 'StudyLock.App' -ErrorAction SilentlyContinue | ForEach-Object {
-    if ($_.Path -like "$InstallDir*") {
+    if ($_.Path -and $_.Path.StartsWith("$InstallDir\", [StringComparison]::OrdinalIgnoreCase)) {
         Stop-Process -Id $_.Id -Force
         Write-Host "    已结束进程 $($_.Id)"
     }
@@ -53,6 +84,7 @@ Write-Host '==> 注销 studylock:// 链接协议' -ForegroundColor Cyan
 $protocolScript = Join-Path $PSScriptRoot 'register-protocol.ps1'
 if (Test-Path -LiteralPath $protocolScript) {
     try { & $protocolScript -Unregister } catch { Write-Warning "    注销失败：$($_.Exception.Message)" }
+    try { & $protocolScript -Unregister -CurrentUser } catch { Write-Warning "    注销当前用户登记失败：$($_.Exception.Message)" }
 }
 else {
     foreach ($hive in @('HKLM:\Software\Classes\studylock', 'HKCU:\Software\Classes\studylock')) {
@@ -68,6 +100,12 @@ if (Test-Path -LiteralPath $policyKey) {
         Remove-ItemProperty -Path $policyKey -Name DisableTaskMgr -ErrorAction SilentlyContinue
         Write-Host '    DisableTaskMgr 已移除。'
     }
+}
+
+$programs = [Environment]::GetFolderPath([Environment+SpecialFolder]::CommonPrograms)
+if ($programs) {
+    $shortcut = Join-Path $programs 'StudyLock.lnk'
+    if (Test-Path -LiteralPath $shortcut) { Remove-Item -LiteralPath $shortcut }
 }
 
 if ($RemoveInstallDir) {

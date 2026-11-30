@@ -6,7 +6,13 @@ StudyLock 是一款 Windows 英语背词工具，用于自愿执行每天的学�
 
 ## 运行程序
 
-1. 在 Windows 10 或 11 x64 上安装 **.NET 10 桌面运行时**。如果使用的是自包含发布包，可以直接跳到下一步。[微软官方下载](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
+**推荐安装版。** 在 Windows 10 或 11 x64 上双击 `Setup.exe` 并确认管理员权限。可以使用默认目录，也可以输入或浏览选择本机 NTFS 磁盘上的专用安装文件夹，例如 `D:\StudyLock`。点击「安装」后，安装器会启动守卫服务、设置开机自启。安装包已包含运行时，安装后在开始菜单打开 StudyLock。
+
+升级时会默认使用当前安装目录。改选目录会更新服务和开始菜单快捷方式，保留原目录和学习数据。守卫服务以系统权限运行，安装器会检查所选路径及其上级目录的权限。
+
+**使用 ZIP 便携版**
+
+1. 安装 **.NET 10 桌面运行时（x64）**，自包含版可跳过这一步。[微软官方下载](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
 2. 如果仓库已发布 Windows ZIP，从 **Releases** 下载并解压整个目录。也可以在本地执行下文的构建命令。
 3. 双击 `StudyLock.App.exe`，保留同目录的 DLL 和其他文件。首次打开可以直接开始学习，也可以登记监督人开启强制模式。未安装 Windows 守卫服务时，应用会显示「本机守护」。
 
@@ -72,7 +78,13 @@ dotnet test src\StudyLock.Tests\StudyLock.Tests.csproj
 dotnet run --project src\StudyLock.App
 ```
 
-生成可分发的 Windows 发布目录。
+生成带守卫服务的单文件安装包 `dist\Setup.exe`。
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\build-setup.ps1
+```
+
+也可以生成便携版 Windows 发布目录。
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-release.ps1
@@ -94,6 +106,8 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 ```
+
+通过 `Setup.exe` 安装时，也可以从管理员 PowerShell 执行安装目录下的 `scripts\uninstall.ps1`。使用 `-RemoveInstallDir` 可同时移除当前安装目录的程序文件。
 
 服务默认使用 `%ProgramData%\StudyLock`。普通用户在本机守护模式下通常使用 `%LOCALAPPDATA%\StudyLock`。`StudyLock.Admin.exe --help` 可查看管理命令，配置示例见 [guardsettings.sample.json](samples/guardsettings.sample.json)。
 

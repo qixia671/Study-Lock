@@ -18,6 +18,9 @@
 .PARAMETER Unregister
     删除协议登记。
 
+.PARAMETER CurrentUser
+    仅对当前用户登记或注销链接协议。
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\register-protocol.ps1
     powershell -ExecutionPolicy Bypass -File scripts\register-protocol.ps1 -Unregister
@@ -25,7 +28,8 @@
 [CmdletBinding()]
 param(
     [string]$AppPath,
-    [switch]$Unregister
+    [switch]$Unregister,
+    [switch]$CurrentUser
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,7 +43,7 @@ function Test-Elevated {
 }
 
 $elevated = Test-Elevated
-$base = if ($elevated) { 'HKLM:\Software\Classes' } else { 'HKCU:\Software\Classes' }
+$base = if ($elevated -and !$CurrentUser) { 'HKLM:\Software\Classes' } else { 'HKCU:\Software\Classes' }
 $key = Join-Path $base $scheme
 
 if ($Unregister) {
