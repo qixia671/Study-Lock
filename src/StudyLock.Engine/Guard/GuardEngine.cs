@@ -913,7 +913,7 @@ public sealed partial class GuardEngine : IDisposable
         DailyWordPlan? plan = null;
         if (!training && spec.Target == ContractTarget.MasteryWords)
         {
-            plan = BuildDailyWordPlanLocked(deck, spec.TargetWords, now);
+            plan = BuildDailyWordPlanLocked(deck, spec.TargetWords, now, _options.StudyOrder);
             if (plan.NewCardIds.Count + plan.ReviewCardIds.Count == 0)
             {
                 throw new GuardException("no_words_today", "这个词库今天没有新词或到期复习词。");

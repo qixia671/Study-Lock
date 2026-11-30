@@ -10,7 +10,9 @@ public sealed partial class GuardEngine
     private const string MetaCompletedSession = "session.done_id";
     private const string DailyPlanPrefix = "study.daily_plan.";
 
-    private DailyWordPlan BuildDailyWordPlanLocked(DeckRecord deck, int targetWords, DateTimeOffset now)
+    // 预览只使用词数，实际会话才按设置抽词并保存计划。
+    private DailyWordPlan BuildDailyWordPlanLocked(DeckRecord deck, int targetWords, DateTimeOffset now,
+        StudyOrder studyOrder = StudyOrder.Sequential)
     {
         var day = ScheduleMath.DayKey(now);
         var states = _store.GetCardStates(deck.Id);
@@ -28,12 +30,29 @@ public sealed partial class GuardEngine
             : deck.Cards.Where(card => states.TryGetValue(card.Id, out var state) && EbbinghausScheduler.IsDueToday(state, now))
                 .Select(card => card.Id).ToList();
         var newWords = previous?.NewCardIds.Where(available.Contains).ToList() ?? [];
-        var planned = newWords.Concat(reviews).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        newWords.AddRange(deck.Cards
-            .Where(card => !states.ContainsKey(card.Id) && !planned.Contains(card.Id))
-            .Take(Math.Max(0, targetWords - newWords.Count))
-            .Select(card => card.Id));
+        var remaining = targetWords - newWords.Count;
+        if (remaining > 0)
+        {
+            var planned = newWords.Concat(reviews).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var candidates = deck.Cards
+                .Where(card => !states.ContainsKey(card.Id) && !planned.Contains(card.Id))
+                .Select(card => card.Id);
+            newWords.AddRange(SelectNewWords(candidates, remaining, studyOrder));
+        }
+
         return new DailyWordPlan(day, newWords, reviews);
+    }
+
+    private static List<string> SelectNewWords(IEnumerable<string> candidates, int count, StudyOrder studyOrder)
+    {
+        if (studyOrder == StudyOrder.Shuffled)
+        {
+            var pool = candidates.ToArray();
+            Random.Shared.Shuffle(pool);
+            candidates = pool;
+        }
+
+        return candidates.Take(count).ToList();
     }
 
     private const int MaxExtraWords = 500;
@@ -70,7 +89,7 @@ public sealed partial class GuardEngine
         }
 
         var (contract, deck) = BuildPlannedContractLocked(now);
-        var words = UnseenWordIdsLocked(deck).Take(count).ToList();
+        var words = SelectNewWords(UnseenWordIdsLocked(deck), count, _options.StudyOrder);
         if (words.Count < count)
         {
             throw new GuardException("extra_not_enough_words", $"「{deck.Name}」还剩 {words.Count} 个新词可加练。");

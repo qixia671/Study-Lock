@@ -58,7 +58,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     public partial ChoiceOption<StudyOrder> SelectedStudyOrder { get; set; }
 
     public string StudyOrderDescription => SelectedStudyOrder?.Value == StudyOrder.Shuffled
-        ? "打乱本轮词单的出场顺序。"
+        ? "从整个词库的未学词中随机抽取新词。"
         : "按词库中的原始顺序出词。";
 
     public IReadOnlyList<ChoiceOption<TestQuestionKind>> TestModes { get; } =

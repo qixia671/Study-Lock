@@ -269,7 +269,7 @@ public class GuardEngineTests
     }
 
     [Fact]
-    public void StudyOrderPersistsAndAppliesToTheNextDailyExtraAndReviewRounds()
+    public void ShuffledModeSamplesUnseenWordsAcrossTheDeckAndKeepsTheDailyPlan()
     {
         using var fixture = new GuardEngineFixture();
         fixture.Engine.SelectDeck(new DeckSelectionRequest { DeckId = BuiltInDeck.Id });
@@ -277,7 +277,7 @@ public class GuardEngineTests
         var deck = fixture.Store.GetDeck(BuiltInDeck.Id)!;
         Assert.Equal(StudyOrder.Sequential, fixture.Engine.Bootstrap().StudyOrder);
 
-        const int count = 8;
+        const int count = 12;
         var first = fixture.Engine.StartSession(Request(words: count));
         var firstWords = deck.Cards.Take(count).Select(card => card.Id).ToArray();
 
@@ -295,9 +295,11 @@ public class GuardEngineTests
         VerifyShuffledRound(review, firstWords);
         FinishWordSession(fixture, fixture.Engine.View());
 
-        var extraWords = deck.Cards.Skip(count).Take(count).Select(card => card.Id).ToArray();
+        var deckIds = deck.Cards.Select(card => card.Id).ToArray();
         var extra = fixture.Engine.StartSession(new StartSessionRequest { ExtraNewWords = count });
-        VerifyShuffledRound(extra, extraWords);
+        var extraWords = fixture.Session().WordPlan!.NewCardIds.ToArray();
+        AssertFullDeckSample(extraWords, deckIds.Except(firstWords));
+        VerifyShuffledRound(extra, deckIds.Where(extraWords.Contains).ToArray());
         FinishWordSession(fixture, fixture.Engine.View());
 
         var tomorrow = fixture.Clock.UtcNow.ToLocalTime().Date.AddDays(1).AddHours(8);
@@ -305,9 +307,29 @@ public class GuardEngineTests
         fixture.Engine.Tick();
 
         var next = fixture.Engine.StartSession(Request(words: count));
-        var tomorrowWords = deck.Cards.Take(count * 3).Select(card => card.Id).ToArray();
-        Assert.Equal(new DailyWordCountsDto(count, count * 2), next.Session.WordCounts);
-        VerifyShuffledRound(next, tomorrowWords);
+        var tomorrowPlan = fixture.Session().WordPlan!;
+        var learned = firstWords.Concat(extraWords).ToArray();
+        Assert.Equal(new DailyWordCountsDto(count, learned.Length), next.Session.WordCounts);
+        Assert.Equal(learned.Order(), tomorrowPlan.ReviewCardIds.Order());
+        AssertFullDeckSample(tomorrowPlan.NewCardIds, deckIds.Except(learned));
+
+        // 结束后当天重新开始，仍使用已经抽出的词单。
+        fixture.Engine.SetLockArmed(new LockAdminRequest { Armed = false });
+        fixture.Arm();
+        var restarted = fixture.Engine.StartSession(Request(words: count));
+        var restoredPlan = fixture.Session().WordPlan!;
+        Assert.Equal(tomorrowPlan.NewCardIds.ToArray(), restoredPlan.NewCardIds.ToArray());
+        Assert.Equal(tomorrowPlan.ReviewCardIds.ToArray(), restoredPlan.ReviewCardIds.ToArray());
+        var tomorrowWords = restoredPlan.NewCardIds.Concat(restoredPlan.ReviewCardIds).ToHashSet();
+        VerifyShuffledRound(restarted, deckIds.Where(tomorrowWords.Contains).ToArray());
+
+        void AssertFullDeckSample(IReadOnlyCollection<string> sample, IEnumerable<string> candidates)
+        {
+            var eligible = candidates.ToArray();
+            Assert.Equal(count, sample.Distinct().Count());
+            Assert.All(sample, word => Assert.Contains(word, eligible));
+            Assert.False(eligible.Take(count).Order().SequenceEqual(sample.Order()));
+        }
 
         void VerifyShuffledRound(SessionViewDto round, string[] inDeckOrder)
         {
